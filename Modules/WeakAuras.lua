@@ -2,32 +2,40 @@ local GlobalAddonName = ...
 ---@class AliasesNamespace
 local AliasesNamespace = select(2, ...)
 
--- M33kAuras compatibility
-local M33kAurasExists = C_AddOns.DoesAddOnExist("M33kAuras")
-local M33kAurasEnabled = C_AddOns.GetAddOnEnableState("M33kAuras", UnitGUID("player")) ~= 0
 local issecretvalue = issecretvalue or function() return false end
+local function isBackendAvailable(name)
+	return C_AddOns.GetAddOnEnableState(name, AliasesNamespace.charName) ~= 0 and
+		C_AddOns.IsAddOnLoadable(name, AliasesNamespace.charName)
+end
+
+local addonName = "WeakAuras"
+for _, candidate in ipairs({"M33kAuras", "ForeverAuras", "WeakAuras"}) do
+	if isBackendAvailable(candidate) then
+		addonName = candidate
+		break
+	end
+end
 
 local module = AliasesNamespace:NewModule("weakauras", {
-	name = M33kAurasExists and "M33kAuras" or "WeakAuras",
-	desc = AliasesNamespace.L["Changes names formatted by WeakAuras or M33kAuras"],
-	addonName = M33kAurasExists and "M33kAuras" or "WeakAuras",
+	name = addonName,
+	desc = AliasesNamespace.L["Changes names formatted by WeakAuras, M33kAuras or ForeverAuras"],
+	addonName = addonName,
 })
 
 function AliasesNamespace.HookWeakAuras()
-	if C_AddOns.IsAddOnLoadable(module.addonName) then
+	if isBackendAvailable(module.addonName) then
 		EventUtil.ContinueOnAddOnLoaded(module.addonName, function()
-			local WeakAuras = M33kAurasEnabled and M33kAuras or WeakAuras
-			if not WeakAuras then
-				return
-			end
+			local WeakAuras = _G[module.addonName]
+			if not WeakAuras then return end
 
 			local RG_UnitName = AliasesNamespace.RG_UnitName
+			local UnitName = AliasesNamespace.UnitName
 
 			if WeakAuras.GetName then
 				WeakAuras.GetName = function(name)
-					if not name then return end
+					if not name or issecretvalue(name) then return name end
 
-					return RG_UnitName(name) or name
+					return RG_ALTS_DB[name] or RG_UnitName(name) or name
 				end
 			end
 
@@ -53,7 +61,7 @@ function AliasesNamespace.HookWeakAuras()
 
 					local name = UnitNameUnmodified(unit)
 					local nameRealm = GetUnitName(unit, showServerName)
-					local suffix = nameRealm:match(".+(%s%(%*%))") or nameRealm:match(".+(%-.+)") or ""
+					local suffix = AliasesNamespace.REGIONAL_NAMES_ENABLED and "" or nameRealm:match(".+(%s%(%*%))") or nameRealm:match(".+(%-.+)") or ""
 
 					return string.format("%s%s", RG_UnitName(unit) or name, suffix)
 				end
@@ -71,7 +79,7 @@ function AliasesNamespace.HookWeakAuras()
 				end
 			end
 
-			AliasesNamespace.debugPrint("WeakAuras HOOKED")
+			AliasesNamespace.debugPrint(module.addonName .. " HOOKED")
 			AliasesNamespace.hookedModules["weakauras"] = true
 		end)
 	end

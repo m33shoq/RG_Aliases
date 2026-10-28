@@ -17,10 +17,11 @@ Currently supported addons:
 - ElvUI
 - Grid2
 - KHMRaidFrames
-- MRT Note & Raid Cooldowns
+- MRT Note & Raid Cooldowns (except WoW Forever)
 - Shadowed Unit Frames
 - ShestakUI
 - WeakAuras
+- M33kAuras and ForeverAuras
 - DandersFrames
 - Unhalted Unit Frames
 
@@ -38,3 +39,26 @@ Available slash commands:<br>
 /rgalias enable module - Enable module<br>
 /rgalias disable module - Disable module<br>
 /rgalias status - Show current settings<br>
+
+## WoW Forever
+
+Regional names are supported automatically when `RegionalUniqueNamesEnabled()` is enabled. Use the complete character name as the alias key: `John Smith` and `John Jones` can have different aliases. Existing first-name entries are kept but are not used as a fallback for a full name.
+
+Separate characters with commas when importing aliases. Spaces inside a name are preserved, and spreadsheet tabs between character columns are also accepted:
+
+```text
+Nick - John Smith, Jane Doe
+Other - John Jones
+```
+
+Exports use the same comma-separated format. Alias identifiers in imports and slash commands remain single words. Commands accept complete character names:
+
+```text
+/rgalias add John Smith Nick
+/rgalias get John Smith
+/rgalias remove John Smith
+```
+
+The existing WeakAuras module setting also controls M33kAuras and ForeverAuras. The first enabled, loadable addon is selected in this order: M33kAuras, ForeverAuras, WeakAuras.
+
+MRT Note and MRT Cooldowns alias replacement is disabled on WoW Forever. Other clients retain their existing MRT integration, name/realm handling and whitespace-separated import formats.

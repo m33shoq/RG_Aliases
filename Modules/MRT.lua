@@ -2,6 +2,8 @@ local GlobalAddonName = ...
 ---@class AliasesNamespace
 local AliasesNamespace = select(2, ...)
 
+if AliasesNamespace.REGIONAL_NAMES_ENABLED then return end
+
 AliasesNamespace:NewModule("mrtnote", {
 	name = "MRT Note",
 	desc = AliasesNamespace.L["Changes names in MRT Note on screen(not in MRT Options)"],

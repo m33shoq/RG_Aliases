@@ -21,7 +21,7 @@ function AliasesNamespace.HookCell()
 
 			-- special request by Mate
 			if RG_ALTS_SETTINGS["cell_use_own_nickname"] then
-				local playerName = UnitName("player")
+				local playerName = AliasesNamespace.UnitName("player")
 
 				local function Cell_UnitName(name)
 					if name == playerName then

@@ -5,13 +5,45 @@ local AliasesNamespace = select(2, ...)
 
 _G.RG_ALIAS = AliasesNamespace
 
+local REGIONAL_NAMES_ENABLED = RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled() or false
+AliasesNamespace.REGIONAL_NAMES_ENABLED = REGIONAL_NAMES_ENABLED
+
+-- Regional clients return a surname instead of a realm from UnitName.
+if REGIONAL_NAMES_ENABLED then
+	function AliasesNamespace.UnitName(unit)
+		local name, secondaryName = UnitName(unit)
+		if secondaryName ~= nil then
+			return name .. " " .. secondaryName
+		end
+		return name
+	end
+else
+	AliasesNamespace.UnitName = UnitName
+end
+
+function AliasesNamespace.SplitNameList(text)
+	local names = {}
+	local pattern = REGIONAL_NAMES_ENABLED and "[^,\r\n]+" or "%S+"
+	for name in (text or ""):gmatch(pattern) do
+		if REGIONAL_NAMES_ENABLED then name = name:match("^%s*(.-)%s*$") end
+		if name ~= "" then names[#names + 1] = name end
+	end
+	return names
+end
+
+function AliasesNamespace.JoinNameList(names)
+	return table.concat(names, REGIONAL_NAMES_ENABLED and ", " or " ")
+end
+
 local realmKey = GetRealmName() or ""
-local charName = UnitName'player' or ""
+local charName = AliasesNamespace.UnitName("player") or ""
 realmKey = realmKey:gsub(" ","")
 AliasesNamespace.realmKey = realmKey
-AliasesNamespace.charKey = charName .. "-" .. realmKey
+AliasesNamespace.charKey = REGIONAL_NAMES_ENABLED and charName or charName .. "-" .. realmKey
 AliasesNamespace.charName = charName
 local issecretvalue = issecretvalue or function() return false end
+local IsAddOnRestrictionActive = C_RestrictedActions and C_RestrictedActions.IsAddOnRestrictionActive or function() return false end
+local RestrictionType_PvPMatch = Enum.AddOnRestrictionType and Enum.AddOnRestrictionType.PvPMatch
 
 function AliasesNamespace.print(...)
 	print("|cffee5555[Rak Gaming Aliases]|r", ...)
@@ -29,12 +61,28 @@ function AliasesNamespace.convertToTable(selectedText)
 	for line in selectedText:gmatch("[^\r\n]+") do
 	  	local alias, names = line:match("^(%S+)%s*-%s*(.+)$")
 	  	if alias and names then
-			for name in names:gmatch("%S+") do
+			-- Spreadsheet columns separate characters, not parts of a full name.
+			if REGIONAL_NAMES_ENABLED then names = names:gsub("\t+", ",") end
+			for _, name in ipairs(AliasesNamespace.SplitNameList(names)) do
 				alts_db[name] = alias
 			end
 	  	end
 	end
 	return alts_db
+end
+
+function AliasesNamespace.GetExportString()
+	local nickToChars, lines = {}, {}
+	for name, alias in pairs(RG_ALTS_DB) do
+		nickToChars[alias] = nickToChars[alias] or {}
+		table.insert(nickToChars[alias], name)
+	end
+	for alias, names in pairs(nickToChars) do
+		table.sort(names)
+		lines[#lines + 1] = alias .. " - " .. AliasesNamespace.JoinNameList(names)
+	end
+	table.sort(lines)
+	return table.concat(lines, "\n")
 end
 
 function RG_ALIASES_SET_ALTS_DB(char_db)
@@ -43,11 +91,11 @@ function RG_ALIASES_SET_ALTS_DB(char_db)
 			if not k then return nil end
 			if not UnitIsPlayer(k) then return nil end
 
-			-- somehow can't figure out how to be safe here so just pcall and call it a day
-			local ok, GUIDOrError = pcall(UnitGUID, k)
-			if not ok or not GUIDOrError then return nil end
+			if IsAddOnRestrictionActive(RestrictionType_PvPMatch) then return nil end
+			local GUID = UnitGUID(k)
+			if not GUID then return nil end
 
-			local bFriend = C_BattleNet.GetAccountInfoByGUID(GUIDOrError)
+			local bFriend = C_BattleNet.GetAccountInfoByGUID(GUID)
 			if bFriend and bFriend.battleTag then
 				local alias = rawget(t, bFriend.battleTag)
 				if alias then
@@ -73,7 +121,7 @@ local function RG_UnitName(unit)
 	if issecretvalue(unit) then
 		return
 	end
-	local name, realm = UnitName(unit)
+	local name, realm = AliasesNamespace.UnitName(unit)
 	if issecretvalue(name) then
 		return name, realm
 	end
@@ -162,12 +210,14 @@ local function loadModules()
 		AliasesNamespace.HookShestakUI()
 	end
 
-	if RG_ALTS_SETTINGS.settings["mrtnote"] then
-		AliasesNamespace.HookMRTNote()
-	end
+	if not REGIONAL_NAMES_ENABLED then
+		if RG_ALTS_SETTINGS.settings["mrtnote"] then
+			AliasesNamespace.HookMRTNote()
+		end
 
-	if RG_ALTS_SETTINGS.settings["mrtcd"] then
-		AliasesNamespace.HookMRTCD()
+		if RG_ALTS_SETTINGS.settings["mrtcd"] then
+			AliasesNamespace.HookMRTCD()
+		end
 	end
 
 	if RG_ALTS_SETTINGS.settings["cell"] then
@@ -345,6 +395,15 @@ local function handler(msg)
 			arg2 = word
 		elseif not arg3 then
 			arg3 = word
+		end
+	end
+	if REGIONAL_NAMES_ENABLED and (arg1 == "add" or arg1 == "get" or arg1 == "remove") then
+		local rest = msg:match("^%s*%S+%s*(.-)%s*$") or ""
+		if arg1 == "add" then
+			arg2, arg3 = rest:match("^(.-)%s+(%S+)$")
+			if arg2 then arg2 = arg2:match("^%s*(.-)%s*$") end
+		else
+			arg2 = rest ~= "" and rest or nil
 		end
 	end
 	if arg1 == "opt" or arg1 == "options" or arg1 == "" or not arg1 then

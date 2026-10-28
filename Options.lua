@@ -29,8 +29,10 @@ function AliasesNamespace.CreateOptions()
 	for i=1, GetNumGuildMembers() do
 		local name, rankName, rankIndex, level, classDisplayName, zone, publicNote, officerNote, isOnline, status, class,
 		 achievementPoints, achievementRank, isMobile, canSoR, repStanding, GUID = GetGuildRosterInfo(i)
-		name = strsplit("-", name)
-		OptionsFrame.GUIDData[name] = GUID
+		if name then
+			if not AliasesNamespace.REGIONAL_NAMES_ENABLED then name = strsplit("-", name) end
+			OptionsFrame.GUIDData[name] = GUID
+		end
 	end
 
 	OptionsFrame.title:SetFont(OptionsFrame.title:GetFont(),14,"OUTLINE")
@@ -148,7 +150,7 @@ grey addons are not loaded.]=] ]
 		wipe(List)
 		for moduleKey,moduleData in pairs(AliasesNamespace.modules) do
 
-			local IsAddOnLoadable = C_AddOns.IsAddOnLoadable(moduleData.addonName, UnitName("player"))
+			local IsAddOnLoadable = C_AddOns.IsAddOnLoadable(moduleData.addonName, AliasesNamespace.charName)
 			local isEnabled = RG_ALTS_SETTINGS.settings[moduleKey]
 			local isHooked = AliasesNamespace.hookedModules[moduleKey]
 			local icon = not IsAddOnLoadable and icons["flag"] or moduleData.alwaysEnabled and icons["yellowcheck"] or isEnabled and icons["check"] or icons["cross"]
@@ -466,30 +468,7 @@ grey addons are not loaded.]=] ]
 	end)
 
 	OptionsFrame.Export = MLib:Button(OptionsFrame,L["Export"]):Size(188,20):Point("LEFT", OptionsFrame.Import, "RIGHT", 5, 0):OnClick(function()
-		local lines = {}
-
-		local NickToChars = {}
-		for nick, alias in pairs(RG_ALTS_DB) do
-			local chars = NickToChars[alias] or {}
-			NickToChars[alias] = chars
-			chars[nick] = true
-		end
-
-        for nick, chars in pairs(NickToChars) do
-            local charNames = {}
-            for name, _ in pairs(chars) do
-                table.insert(charNames, name)
-            end
-            table.sort(charNames) -- Sort the character names
-            local str = nick .. " - " .. table.concat(charNames, " ")
-            table.insert(lines, str)
-        end
-
-        table.sort(lines) -- Sort the lines
-        local str = table.concat(lines, "\n")
-
-
-		exportWindow.Edit:SetText(str)
+		exportWindow.Edit:SetText(AliasesNamespace.GetExportString())
 		exportWindow:Show()
 	end)
 
