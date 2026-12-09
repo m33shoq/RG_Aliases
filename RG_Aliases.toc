@@ -1,7 +1,7 @@
 ## Interface: 120105, 120107, 16001
 ## Title: Rak Gaming Aliases
 ## Author: m33shoq
-## Version: 35
+## Version: 36
 ## SavedVariables: RG_ALTS_DB, RG_ALTS_SETTINGS
 ## OptionalDeps: M33kAuras, ForeverAuras, WeakAuras
 ## AddonCompartmentFunc: RGALIAS_MinimapClickFunction
